@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Untuk Ratuku</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Dancing+Script:wght@400;700&display=swap');
+
+  :root {
+    --gold: #C9A96E;
+    --gold-light: #E8C98A;
+    --gold-pale: #F5E6C8;
+    --dark: #060408;
+    --dark-2: #0D0910;
+    --dark-3: #150F1A;
+    --rose: #B05470;
+    --rose-light: #D4788F;
+    --cream: #F5EDE0;
+    --text-light: #EDE0CC;
+    --blue-glow: #4A6FA5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--dark);
+    overflow: hidden;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--text-light);
+  }
+
+  /* ========== CANVAS ========== */
+  #bg-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ========== LOADING SCREEN ========== */
+  #loading-screen {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, #180D20 0%, #060408 65%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 1000;
+    transition: opacity 2s ease;
+  }
+  #loading-screen.fade-out { opacity: 0; pointer-events: none; }
+
+  /* Single elegant flower bloom for loading */
+  .loading-bloom {
+    position: relative;
+    width: 100px; height: 100px;
+    margin-bottom: 48px;
+  }
+
+  .petal-ring {
+    position: absolute; inset: 0;
+    animation: rotateRing 8s linear infinite;
+  }
+
+  .petal-ring.rev {
+    animation: rotateRing 12s linear infinite reverse;
+    opacity: 0.6;
+  }
+
+  @keyframes rotateRing { to { transform: rotate(360deg); } }
+
+  .petal-dot {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 50% 50% 50% 0;
+    background: radial-gradient(circle at 30% 30%, var(--rose-light), var(--rose));
+    top: 50%; left: 50%;
+    transform-origin: -18px -18px;
+    filter: blur(0.5px);
+    box-shadow: 0 0 8px rgba(176,84,112,0.5);
+  }
+
+  .petal-dot.gold {
+    background: radial-gradient(circle at 30% 30%, var(--gold-light), var(--gold));
+    box-shadow: 0 0 8px rgba(201,169,110,0.5);
+    width: 8px; height: 8px;
+    transform-origin: -22px -22px;
+  }
+
+  .bloom-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--gold-light), var(--gold));
+    box-shadow: 0 0 20px rgba(201,169,110,0.6), 0 0 40px rgba(176,84,112,0.3);
+    animation: centerPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes centerPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 20px rgba(201,169,110,0.6); }
+    50% { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 35px rgba(201,169,110,0.9), 0 0 60px rgba(176,84,112,0.4); }
+  }
+
+  .loading-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: rgba(201,169,110,0.5);
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    text-align: center;
+    animation: labelBreath 2.5s ease-in-out infinite;
+  }
+
+  @keyframes labelBreath {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.8; }
+  }
+
+  .loading-rule {
+    width: 120px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 16px auto;
+    overflow: hidden;
+  }
+
+  .loading-rule::after {
+    content: '';
+    display: block;
+    width: 40px; height: 100%;
+    background: white;
+    animation: scanline 2s ease-in-out infinite;
+    opacity: 0.6;
+  }
+
+  @keyframes scanline {
+    0% { transform: translateX(-40px); }
+    100% { transform: translateX(160px); }
+  }
+
+  /* ========== BLOOM TRANSITION ========== */
+  #bloom-transition {
+    position: fixed; inset: 0;
+    z-index: 900;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    background: var(--dark);
+    transition: opacity 0.5s;
+  }
+
+  #bloom-transition.active { opacity: 1; pointer-events: all; }
+
+  #bloom-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+  }
+
+  /* ========== MAIN SCREEN ========== */
+  #main-screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 10;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.5s ease;
+  }
+
+  #main-screen.active { opacity: 1; pointer-events: all; }
+
+  #heart-canvas-wrap {
+    position: relative;
+    width: min(90vw, 360px);
+    height: min(90vw, 360px);
+    margin-bottom: 28px;
+    cursor: pointer;
+  }
+
+  #heart-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+  }
+
+  .queen-center-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -46%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    padding: 20px;
+  }
+
+  .queen-name {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(201,169,110,0.6), 0 0 60px rgba(176,84,112,0.3);
+    letter-spacing: 0.05em;
+    animation: namePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes namePulse {
+    0%, 100% { text-shadow: 0 0 20px rgba(201,169,110,0.5), 0 0 50px rgba(176,84,112,0.2); }
+    50% { text-shadow: 0 0 40px rgba(201,169,110,0.9), 0 0 80px rgba(176,84,112,0.5), 0 0 120px rgba(201,169,110,0.2); }
+  }
+
+  .tap-hint {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.6rem;
+    color: rgba(201,169,110,0.35);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-top: 6px;
+    animation: hintFade 3s ease-in-out infinite;
+  }
+
+  @keyframes hintFade {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .main-tagline {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.72rem;
+    color: rgba(213,192,157,0.35);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+
+  /* ========== STORY MODAL ========== */
+  #story-modal {
+    position: fixed; inset: 0;
+    z-index: 800;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.5s;
+  }
+
+  #story-modal.active { opacity: 1; pointer-events: all; }
+
+  .modal-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(4, 2, 6, 0.97);
+    backdrop-filter: blur(16px);
+  }
+
+  .modal-content {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    max-height: 92vh;
+    overflow-y: auto;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201,169,110,0.3) transparent;
+  }
+
+  .modal-content::-webkit-scrollbar { width: 2px; }
+  .modal-content::-webkit-scrollbar-thumb { background: rgba(201,169,110,0.4); border-radius: 2px; }
+
+  .story-page {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 28px;
+    animation: pageIn 0.7s ease;
+  }
+
+  .story-page.active-page { display: flex; }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- CURTAIN --- */
+  .curtain-ornament {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .curtain-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(201,169,110,0.4));
+  }
+
+  .curtain-line.rev {
+    background: linear-gradient(90deg, rgba(201,169,110,0.4), transparent);
+  }
+
+  .curtain-diamond {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    opacity: 0.6;
+  }
+
+  .curtain-eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.35em;
+    color: rgba(201,169,110,0.5);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .curtain-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2rem, 7vw, 2.8rem);
+    color: var(--cream);
+    line-height: 1.25;
+    margin-bottom: 28px;
+    text-shadow: 0 2px 40px rgba(201,169,110,0.2);
+  }
+
+  .story-btn {
+    background: transparent;
+    border: 1px solid rgba(201,169,110,0.4);
+    border-radius: 2px;
+    padding: 13px 40px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.8rem;
+    color: var(--gold-pale);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.4s;
+    margin-top: 8px;
+  }
+
+  .story-btn:hover {
+    background: rgba(201,169,110,0.08);
+    border-color: rgba(201,169,110,0.7);
+    color: var(--gold-light);
+    box-shadow: 0 0 24px rgba(201,169,110,0.1);
+  }
+
+  .story-btn.primary {
+    background: linear-gradient(135deg, rgba(176,84,112,0.2) 0%, rgba(201,169,110,0.15) 100%);
+    border-color: rgba(176,84,112,0.5);
+    color: var(--cream);
+  }
+
+  .story-btn.primary:hover {
+    background: linear-gradient(135deg, rgba(176,84,112,0.35) 0%, rgba(201,169,110,0.25) 100%);
+    border-color: rgba(176,84,112,0.8);
+  }
+
+  /* --- OPENING --- */
+  .eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 0.4em;
+    color: rgba(201,169,110,0.45);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .star-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 11vw, 5rem);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--cream);
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 60px rgba(201,169,110,0.25);
+    margin-bottom: 6px;
+    line-height: 1;
+  }
+
+  .name-rule {
+    width: 60px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 16px auto 24px;
+  }
+
+  .opening-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    line-height: 2;
+    color: rgba(237,224,204,0.65);
+    max-width: 300px;
+    margin: 0 auto 32px;
+  }
+
+  /* --- CHAPTER --- */
+  .chapter-num {
+    font-size: 0.58rem;
+    letter-spacing: 0.4em;
+    color: rgba(201,169,110,0.35);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .chapter-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.15rem, 4.5vw, 1.5rem);
+    color: var(--cream);
+    line-height: 1.4;
+    margin-bottom: 28px;
+  }
+
+  .photo-frame {
+    width: 100%;
+    max-width: 260px;
+    aspect-ratio: 4 / 5;
+    border: 1px solid rgba(201,169,110,0.25);
+    overflow: hidden;
+    margin: 0 auto 28px;
+    background: #0D0A12;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: border-color 0.4s;
+    cursor: pointer;
+  }
+
+  .photo-frame::after {
+    content: '';
+    position: absolute; inset: 6px;
+    border: 1px solid rgba(201,169,110,0.1);
+    pointer-events: none;
+  }
+
+  .photo-frame:hover { border-color: rgba(201,169,110,0.5); }
+
+  .photo-frame input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer; z-index: 2;
+  }
+
+  .photo-placeholder {
+    text-align: center; color: rgba(237,224,204,0.2);
+    pointer-events: none; padding: 20px;
+  }
+
+  .photo-placeholder .ph-icon { font-size: 1.5rem; margin-bottom: 12px; opacity: 0.4; }
+  .photo-placeholder p { font-size: 0.72rem; font-style: italic; line-height: 1.8; letter-spacing: 0.05em; }
+
+  .photo-frame img.uploaded-photo {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    z-index: 1; pointer-events: none;
+  }
+
+  .chapter-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    font-style: italic;
+    line-height: 2;
+    color: rgba(237,224,204,0.65);
+    max-width: 300px;
+    margin: 0 auto 32px;
+  }
+
+  /* --- CLOSING --- */
+  .closing-box {
+    border: 1px solid rgba(201,169,110,0.2);
+    padding: 28px 24px;
+    max-width: 320px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .closing-box::before, .closing-box::after {
+    content: '';
+    position: absolute;
+    width: 8px; height: 8px;
+    border: 1px solid rgba(201,169,110,0.4);
+  }
+
+  .closing-box::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  .closing-box::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+  .closing-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    font-style: italic;
+    line-height: 2;
+    color: rgba(237,224,204,0.7);
+    margin-bottom: 20px;
+  }
+
+  .closing-sig {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.1rem;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+
+  .close-modal-btn {
+    position: fixed;
+    top: 16px; right: 16px;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(10, 6, 14, 0.8);
+    border: 1px solid rgba(201,169,110,0.2);
+    color: rgba(201,169,110,0.5);
+    font-size: 0.9rem;
+    cursor: pointer;
+    z-index: 900;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .close-modal-btn:hover {
+    border-color: rgba(201,169,110,0.5);
+    color: var(--gold-light);
+  }
+
+  /* ========== AMBIENT STARS ========== */
+  .star-dot {
+    position: fixed;
+    border-radius: 50%;
+    background: white;
+    pointer-events: none;
+    animation: starTwinkle var(--d) ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes starTwinkle {
+    0%, 100% { opacity: var(--o); }
+    50% { opacity: calc(var(--o) * 0.15); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ====== LOADING SCREEN ====== -->
+<div id="loading-screen">
+  <div class="loading-bloom">
+    <!-- Petal rings generated by JS -->
+  </div>
+  <div class="loading-rule"></div>
+  <div class="loading-label">sedang mekar untukmu</div>
+</div>
+
+<!-- ====== BLOOM TRANSITION ====== -->
+<div id="bloom-transition">
+  <canvas id="bloom-canvas"></canvas>
+</div>
+
+<!-- ====== MAIN SCREEN ====== -->
+<div id="main-screen">
+  <div id="heart-canvas-wrap">
+    <canvas id="heart-canvas"></canvas>
+    <div class="queen-center-btn" onclick="openStory()">
+      <div class="queen-name">Ratu</div>
+      <div class="tap-hint">✦ &nbsp; ketuk &nbsp; ✦</div>
+    </div>
+  </div>
+  <div class="main-tagline">sebuah persembahan untukmu</div>
+</div>
+
+<!-- ====== STORY MODAL ====== -->
+<div id="story-modal">
+  <div class="modal-backdrop" onclick="closeStory()"></div>
+  <button class="close-modal-btn" onclick="closeStory()">✕</button>
+
+  <div class="modal-content">
+
+    <!-- PAGE 0: CURTAIN -->
+    <div class="story-page active-page" id="page-curtain">
+      <div class="curtain-ornament">
+        <div class="curtain-line"></div>
+        <div class="curtain-diamond"></div>
+        <div class="curtain-line rev"></div>
+      </div>
+      <div class="curtain-eyebrow">Sebuah cerita kecil</div>
+      <div class="curtain-title">Khusus buat<br>Ratu, Sayangku</div>
+      <div class="curtain-ornament" style="margin-bottom:32px;">
+        <div class="curtain-line"></div>
+        <div class="curtain-diamond"></div>
+        <div class="curtain-line rev"></div>
+      </div>
+      <button class="story-btn primary" onclick="goPage(1)">Mulai cerita</button>
+    </div>
+
+   <div class="story-page" id="page-opening">
+  <div class="eyebrow">Bintang malam ini</div>
+  <div class="star-name">Ratu</div>
+  <div class="name-rule"></div>
+  <p class="opening-body">
+    sayangg, aku cuma mau bahas satu foto kamu.<br>setelah kamu pulang ngaji, kerudung yang cutiee, senyum kecil, dan mata yang masih manja.<br><br>tapi entah kenapa, hasilnya terlalu istimewa.
+  </p>
+  <button class="story-btn" onclick="goPage(2)">Lanjut</button>
+</div>
+
+<div class="story-page" id="page-ch1">
+  <div class="chapter-num">Babak satu dari tiga</div>
+  <div class="chapter-title">Kerudung yang dipake<br>terlalu pas</div>
+  <div class="photo-frame" id="frame1">
+    <img src="ratu.jpeg" id="img1" class="uploaded-photo" style="display:block">
+
+    <div class="photo-placeholder" id="ph1">
+      <div class="ph-icon">✦</div>
+      <p>ketuk untuk<br>tambahkan fotomu</p>
+    </div>
+    <img id="img1" class="uploaded-photo" style="display:none">
+  </div>
+  <p class="chapter-body">
+    sayangg, kerudung hitam kamu di foto ini pas banget. Rapi, membingkai di wajah kamu cangatt sempurna, dan entah kenapa bikin auranya jadi makin adem dan cuANtik banget.
+  </p>
+  <button class="story-btn" onclick="goPage(3)">Lanjut</button>
+</div>
+
+<div class="story-page" id="page-ch2">
+  <div class="chapter-num">Babak dua dari tiga</div>
+  <div class="chapter-title">Senyum kecil yang<br>menang besar</div>
+ <div class="photo-frame" id="frame2">
+    <img src="ratu.jpeg" id="img2" class="uploaded-photo" style="display:block">
+
+    <div class="photo-placeholder" id="ph2">
+      <div class="ph-icon">✦</div>
+      <p>ketuk untuk<br>tambahkan fotomu</p>
+    </div>
+    <img id="img2" class="uploaded-photo" style="display:none">
+  </div>
+  <p class="chapter-body">
+    senyum kamu kecil sambil berpangku tangan gini, tapi efeknya besar banget, sayangg. nggak banyak gaya, tapi tetap bikin aku kalah. kayak lampu kamar boleh redup, tapi wajah kamu tetep brrrsinarr wkwk, The Real Princes Gedangan.
+  </p>
+  <button class="story-btn" onclick="goPage(4)">Lanjut</button>
+</div>
+
+<div class="story-page" id="page-ch3">
+  <div class="chapter-num">Babak tiga dari tiga</div>
+  <div class="chapter-title">Meteor pun kalah<br>terang</div>
+ <div class="photo-frame" id="frame3">
+    <img src="ratu.jpeg" id="img3" class="uploaded-photo" style="display:block">
+
+    <div class="photo-placeholder" id="ph3">
+      <div class="ph-icon">✦</div>
+      <p>ketuk untuk<br>tambahkan fotomu</p>
+    </div>
+    <img id="img3" class="uploaded-photo" style="display:none">
+  </div>
+  <p class="chapter-body">
+    andai batu meteor mendekati matahari buat adu terang, aku tetap pilih sorot mata manis kamu sebagai pemenangnya, sayangg. foto ini nggak cukup kalau cuma disimpan di galeri lain kali kirim keaku ajaa wkwk.
+  </p>
+  <button class="story-btn" onclick="goPage(5)">Lihat penutup</button>
+</div>
+
+<div class="story-page" id="page-finale">
+  <div class="eyebrow">Penutup</div>
+  <div class="star-name" style="font-size:clamp(2rem,7vw,3rem)">Mwehehehe</div>
+  <div class="name-rule"></div>
+  <div class="closing-box">
+    <p class="closing-body">
+      sayangg, mungkin buat kamu ini cuma foto biasa.<br><br>
+      tapi buat aku, ini momen yang terlalu manis buat lewat begitu aja. kerudung kamu pas banget, senyum kamu hangatnya pas, dan semuanya terasa kayak foto yang memang minta diabadikan.<br><br>
+      jadi iya, kalau boleh aku simpan di galeri hwhe. bukan karena fotonya dibuat sempurna, tapi karena kamu di foto ini cantiknya melebihi ekspektasikuhh.
+    </p>
+    <div class="closing-sig">— Bintang, buat Ratu</div>
+  </div>
+  <button class="story-btn primary" onclick="goPage(0)">Ulang dari awal</button>
+  <button class="story-btn" style="margin-top:8px" onclick="closeStory()">Tutup</button>
+</div>
+
+<script>
+// ============ AMBIENT STARS ============
+for (let i = 0; i < 100; i++) {
+  const s = document.createElement('div');
+  s.className = 'star-dot';
+  const size = Math.random() < 0.8 ? 1 : 1.5;
+  s.style.cssText = `
+    left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    width:${size}px; height:${size}px;
+    --d:${2.5+Math.random()*5}s;
+    --o:${0.08+Math.random()*0.35};
+    --delay:${Math.random()*5}s;
+    z-index:1;
+  `;
+  document.body.appendChild(s);
+}
+
+// ============ LOADING PETALS ============
+const bloomEl = document.querySelector('.loading-bloom');
+const numPetals = 8;
+for (let i = 0; i < numPetals; i++) {
+  const ring = document.createElement('div');
+  ring.className = 'petal-ring' + (i % 2 === 1 ? ' rev' : '');
+  const dot = document.createElement('div');
+  dot.className = 'petal-dot' + (i % 3 === 0 ? ' gold' : '');
+  const angle = (i / numPetals) * 360;
+  dot.style.transform = `rotate(${angle}deg)`;
+  ring.appendChild(dot);
+  bloomEl.appendChild(ring);
+}
+const center = document.createElement('div');
+center.className = 'bloom-center';
+bloomEl.appendChild(center);
+
+// ============ BG CANVAS (floating dust) ============
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let BW = bgCanvas.width = window.innerWidth;
+let BH = bgCanvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  BW = bgCanvas.width = window.innerWidth;
+  BH = bgCanvas.height = window.innerHeight;
+});
+
+const dustParticles = [];
+for (let i = 0; i < 40; i++) {
+  dustParticles.push({
+    x: Math.random() * BW,
+    y: Math.random() * BH,
+    vx: (Math.random() - 0.5) * 0.15,
+    vy: -(0.05 + Math.random() * 0.15),
+    r: 0.5 + Math.random() * 1.2,
+    alpha: Math.random() * 0.2 + 0.05,
+    life: Math.random()
+  });
+}
+
+function animateBG() {
+  bgCtx.clearRect(0, 0, BW, BH);
+  dustParticles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.life += 0.003;
+    if (p.y < -10 || p.life > 1) {
+      p.x = Math.random() * BW; p.y = BH + 5; p.life = 0;
+    }
+    const a = p.alpha * Math.sin(p.life * Math.PI);
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = `rgba(201,169,110,${a})`;
+    bgCtx.fill();
+  });
+  requestAnimationFrame(animateBG);
+}
+animateBG();
+
+// ============ BLOOM TRANSITION ============
+// After loading: a single flower blooms from center, petals unfurl outward
+const bloomCanvas = document.getElementById('bloom-canvas');
+const bloomCtx = bloomCanvas.getContext('2d');
+let blW, blH;
+
+function resizeBloom() {
+  blW = bloomCanvas.width = window.innerWidth;
+  blH = bloomCanvas.height = window.innerHeight;
+}
+resizeBloom();
+window.addEventListener('resize', resizeBloom);
+
+let bloomProgress = 0; // 0..1
+let bloomAnimId = null;
+let bloomPhase = 'none'; // 'blooming' | 'holding' | 'wilting'
+
+function drawBloom(prog) {
+  bloomCtx.clearRect(0, 0, blW, blH);
+  const cx = blW / 2, cy = blH / 2;
+
+  // Dark background with radial light
+  const bg = bloomCtx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(blW, blH) * 0.7);
+  bg.addColorStop(0, `rgba(30,10,35,${Math.min(prog * 1.5, 1)})`);
+  bg.addColorStop(1, `rgba(6,4,8,${Math.min(prog * 1.5, 1)})`);
+  bloomCtx.fillStyle = bg;
+  bloomCtx.fillRect(0, 0, blW, blH);
+
+  const maxR = Math.min(blW, blH) * 0.38;
+  const numP = 7; // petals
+
+  for (let i = 0; i < numP; i++) {
+    const angle = (i / numP) * Math.PI * 2 - Math.PI / 2;
+    const petalProg = Math.max(0, Math.min(1, (prog - i * 0.06) * 2.5));
+    if (petalProg <= 0) continue;
+
+    const eased = 1 - Math.pow(1 - petalProg, 3);
+    const petalLen = maxR * eased;
+    const petalW = petalLen * 0.38;
+
+    bloomCtx.save();
+    bloomCtx.translate(cx, cy);
+    bloomCtx.rotate(angle);
+
+    const grad = bloomCtx.createLinearGradient(0, 0, petalLen, 0);
+    grad.addColorStop(0, `rgba(176,84,112,${0.7 * eased})`);
+    grad.addColorStop(0.5, `rgba(201,120,140,${0.5 * eased})`);
+    grad.addColorStop(1, `rgba(240,200,220,${0.1 * eased})`);
+
+    bloomCtx.beginPath();
+    bloomCtx.moveTo(0, 0);
+    bloomCtx.bezierCurveTo(
+      petalLen * 0.3, -petalW,
+      petalLen * 0.7, -petalW * 0.8,
+      petalLen, 0
+    );
+    bloomCtx.bezierCurveTo(
+      petalLen * 0.7, petalW * 0.8,
+      petalLen * 0.3, petalW,
+      0, 0
+    );
+    bloomCtx.fillStyle = grad;
+    bloomCtx.shadowColor = 'rgba(176,84,112,0.4)';
+    bloomCtx.shadowBlur = 20 * eased;
+    bloomCtx.fill();
+    bloomCtx.restore();
+  }
+
+  // Second layer — slightly rotated, gold tint
+  for (let i = 0; i < numP; i++) {
+    const angle = (i / numP) * Math.PI * 2 - Math.PI / 2 + (Math.PI / numP);
+    const petalProg = Math.max(0, Math.min(1, (prog - 0.15 - i * 0.05) * 2.5));
+    if (petalProg <= 0) continue;
+    const eased = 1 - Math.pow(1 - petalProg, 3);
+    const petalLen = maxR * 0.75 * eased;
+    const petalW = petalLen * 0.35;
+
+    bloomCtx.save();
+    bloomCtx.translate(cx, cy);
+    bloomCtx.rotate(angle);
+
+    const grad = bloomCtx.createLinearGradient(0, 0, petalLen, 0);
+    grad.addColorStop(0, `rgba(201,169,110,${0.5 * eased})`);
+    grad.addColorStop(0.6, `rgba(232,201,138,${0.35 * eased})`);
+    grad.addColorStop(1, `rgba(245,230,200,${0.05 * eased})`);
+
+    bloomCtx.beginPath();
+    bloomCtx.moveTo(0, 0);
+    bloomCtx.bezierCurveTo(
+      petalLen * 0.3, -petalW,
+      petalLen * 0.7, -petalW * 0.8,
+      petalLen, 0
+    );
+    bloomCtx.bezierCurveTo(
+      petalLen * 0.7, petalW * 0.8,
+      petalLen * 0.3, petalW,
+      0, 0
+    );
+    bloomCtx.fillStyle = grad;
+    bloomCtx.shadowColor = 'rgba(201,169,110,0.3)';
+    bloomCtx.shadowBlur = 15 * eased;
+    bloomCtx.fill();
+    bloomCtx.restore();
+  }
+
+  // Center glow
+  if (prog > 0.3) {
+    const centerAlpha = Math.min((prog - 0.3) * 2, 1);
+    const cg = bloomCtx.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.15);
+    cg.addColorStop(0, `rgba(240,220,200,${centerAlpha * 0.9})`);
+    cg.addColorStop(0.4, `rgba(201,169,110,${centerAlpha * 0.5})`);
+    cg.addColorStop(1, 'transparent');
+    bloomCtx.beginPath();
+    bloomCtx.arc(cx, cy, maxR * 0.15, 0, Math.PI * 2);
+    bloomCtx.fillStyle = cg;
+    bloomCtx.shadowColor = 'rgba(240,220,180,0.8)';
+    bloomCtx.shadowBlur = 30 * centerAlpha;
+    bloomCtx.fill();
+  }
+
+  // Outer glow pulse
+  if (prog > 0.6) {
+    const glowA = Math.min((prog - 0.6) * 2, 1) * 0.15;
+    const gg = bloomCtx.createRadialGradient(cx, cy, maxR * 0.3, cx, cy, maxR * 1.3);
+    gg.addColorStop(0, `rgba(176,84,112,${glowA})`);
+    gg.addColorStop(1, 'transparent');
+    bloomCtx.beginPath();
+    bloomCtx.arc(cx, cy, maxR * 1.3, 0, Math.PI * 2);
+    bloomCtx.fillStyle = gg;
+    bloomCtx.fill();
+  }
+}
+
+function runBloomTransition(onDone) {
+  const bt = document.getElementById('bloom-transition');
+  bt.classList.add('active');
+  bloomProgress = 0;
+
+  function step() {
+    bloomProgress += 0.008;
+    drawBloom(Math.min(bloomProgress, 1));
+    if (bloomProgress < 1) {
+      bloomAnimId = requestAnimationFrame(step);
+    } else {
+      // Hold then fade
+      setTimeout(() => {
+        let fadeAlpha = 1;
+        function fadeOut() {
+          fadeAlpha -= 0.03;
+          if (fadeAlpha > 0) {
+            bloomCtx.globalAlpha = fadeAlpha;
+            drawBloom(1);
+            bloomCtx.globalAlpha = 1;
+            requestAnimationFrame(fadeOut);
+          } else {
+            bt.classList.remove('active');
+            bloomCtx.clearRect(0, 0, blW, blH);
+            if (onDone) onDone();
+          }
+        }
+        fadeOut();
+      }, 600);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+// ============ HEART CANVAS ============
+const heartCanvas = document.getElementById('heart-canvas');
+const hCtx = heartCanvas.getContext('2d');
+let HW, HH;
+
+function resizeHeart() {
+  const wrap = document.getElementById('heart-canvas-wrap');
+  HW = heartCanvas.width = wrap.offsetWidth;
+  HH = heartCanvas.height = wrap.offsetHeight;
+}
+
+function heartXY(t, scale) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+  return { x: x * scale, y: y * scale };
+}
+
+// Particles along heart path
+const NUM_HEART_DOTS = 180;
+const heartDots = [];
+let heartReveal = 0; // 0..1 animated in
+
+function initHeartDots() {
+  heartDots.length = 0;
+  const cx = HW / 2, cy = HH * 0.5;
+  const scale = Math.min(HW, HH) * 0.022;
+
+  for (let i = 0; i < NUM_HEART_DOTS; i++) {
+    const t = (i / NUM_HEART_DOTS) * Math.PI * 2;
+    const { x, y } = heartXY(t, scale);
+    const brightness = 0.5 + Math.random() * 0.5;
+    heartDots.push({
+      x: cx + x,
+      y: cy + y,
+      baseX: cx + x,
+      baseY: cy + y,
+      r: 0.8 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.008 + Math.random() * 0.012,
+      brightness,
+      color: Math.random() < 0.4
+        ? `rgba(201,169,110,${brightness})`
+        : `rgba(176,84,112,${brightness})`
+    });
+  }
+}
+
+// Subtle glow rings
+const glowRings = [
+  { r: 0.9, alpha: 0.06, speed: 0.0008 },
+  { r: 0.97, alpha: 0.04, speed: -0.0005 },
+];
+let glowAngle = 0;
+
+let heartTime = 0;
+
+function drawHeart() {
+  hCtx.clearRect(0, 0, HW, HH);
+  const cx = HW / 2, cy = HH * 0.5;
+  const scale = Math.min(HW, HH) * 0.022;
+
+  // Draw heart path glow (very faint)
+  if (heartReveal > 0.5) {
+    const glowA = Math.min((heartReveal - 0.5) * 2, 1) * 0.12;
+    hCtx.beginPath();
+    for (let i = 0; i <= 300; i++) {
+      const t = (i / 300) * Math.PI * 2;
+      const { x, y } = heartXY(t, scale);
+      if (i === 0) hCtx.moveTo(cx + x, cy + y);
+      else hCtx.lineTo(cx + x, cy + y);
+    }
+    hCtx.closePath();
+    hCtx.strokeStyle = `rgba(176,84,112,${glowA})`;
+    hCtx.lineWidth = 1;
+    hCtx.stroke();
+  }
+
+  // Draw dots
+  const revealCount = Math.floor(heartReveal * NUM_HEART_DOTS);
+  for (let i = 0; i < revealCount; i++) {
+    const d = heartDots[i];
+    d.phase += d.speed;
+    const driftX = Math.sin(d.phase) * 1.2;
+    const driftY = Math.cos(d.phase * 0.7) * 1.0;
+    const px = d.baseX + driftX;
+    const py = d.baseY + driftY;
+
+    // Glow
+    const grd = hCtx.createRadialGradient(px, py, 0, px, py, d.r * 5);
+    const col = d.color.replace(/[\d.]+\)$/, `${d.brightness * 0.15})`);
+    grd.addColorStop(0, d.color);
+    grd.addColorStop(1, col.replace(/rgba/, 'rgba').replace(/[\d.]+\)$/, '0)'));
+    hCtx.beginPath();
+    hCtx.arc(px, py, d.r * 5, 0, Math.PI * 2);
+    hCtx.fillStyle = grd;
+    hCtx.fill();
+
+    // Core dot
+    hCtx.beginPath();
+    hCtx.arc(px, py, d.r, 0, Math.PI * 2);
+    hCtx.fillStyle = d.color;
+    hCtx.fill();
+  }
+
+  heartTime += 0.01;
+}
+
+let heartRevealDone = false;
+function animateHeart() {
+  if (!heartRevealDone) {
+    heartReveal = Math.min(heartReveal + 0.008, 1);
+    if (heartReveal >= 1) heartRevealDone = true;
+  }
+  drawHeart();
+  requestAnimationFrame(animateHeart);
+}
+
+// ============ LOADING → MAIN FLOW ============
+window.addEventListener('load', () => {
+  // After 3s loading, run bloom, then show main
+  setTimeout(() => {
+    const ls = document.getElementById('loading-screen');
+    ls.classList.add('fade-out');
+    setTimeout(() => {
+      ls.style.display = 'none';
+      runBloomTransition(() => {
+        const ms = document.getElementById('main-screen');
+        ms.classList.add('active');
+        resizeHeart();
+        initHeartDots();
+        animateHeart();
+      });
+    }, 2000);
+  }, 3000);
+});
+
+window.addEventListener('resize', () => {
+  resizeHeart();
+  initHeartDots();
+  heartReveal = 1;
+  heartRevealDone = true;
+});
+
+// ============ STORY NAVIGATION ============
+const pages = ['page-curtain','page-opening','page-ch1','page-ch2','page-ch3','page-finale'];
+let currentPage = 0;
+
+function goPage(n) {
+  document.getElementById(pages[currentPage]).classList.remove('active-page');
+  currentPage = n;
+  document.getElementById(pages[currentPage]).classList.add('active-page');
+  document.querySelector('.modal-content').scrollTop = 0;
+}
+
+function openStory() {
+  currentPage = 0;
+  pages.forEach(p => document.getElementById(p).classList.remove('active-page'));
+  document.getElementById('page-curtain').classList.add('active-page');
+  document.getElementById('story-modal').classList.add('active');
+}
+
+function closeStory() {
+  document.getElementById('story-modal').classList.remove('active');
+}
+
+function loadPhoto(input, imgId, phId) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById(imgId);
+    img.src = e.target.result;
+    img.style.display = 'block';
+    const ph = document.getElementById(phId);
+    if (ph) ph.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
